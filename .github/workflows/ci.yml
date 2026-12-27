@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Node.js syntax check
+        run: |
+          set -euo pipefail
+          git ls-files -z '*.js' | xargs -0 -r -n1 node --check
+      - name: Shell syntax check
+        run: |
+          set -euo pipefail
+          git ls-files -z '*.sh' | xargs -0 -r -n1 bash -n
+      - name: Validate JSON files
+        run: |
+          set -euo pipefail
+          git ls-files -z '*.json' | xargs -0 -r -n1 python3 -m json.tool >/dev/null
