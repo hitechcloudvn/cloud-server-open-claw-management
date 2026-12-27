@@ -2,9 +2,10 @@
 name: Deploy Jekyll with GitHub Pages dependencies preinstalled
 
 on:
-  # GitHub Pages is not enabled for this repository, so automatic runs on
-  # push always failed ("Get Pages site failed"). Manual only until Pages
-  # is configured (Settings > Pages > Source: GitHub Actions).
+  # Runs on pushes targeting the default branch
+  push:
+    branches: ["main"]
+
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
@@ -24,10 +25,27 @@ jobs:
   # Build job
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.enabled.outputs.pages }}
     steps:
+      # While GitHub Pages is not enabled (Settings > Pages > Source: GitHub
+      # Actions), still run the Jekyll build as a check but skip
+      # configure/upload/deploy instead of failing on "Get Pages site failed".
+      - name: Check whether GitHub Pages is enabled
+        id: enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            echo "pages=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pages=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not enabled for this repository; building only, deploy skipped."
+          fi
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Pages
+        if: steps.enabled.outputs.pages == 'true'
         uses: actions/configure-pages@v5
       - name: Build with Jekyll
         uses: actions/jekyll-build-pages@v1
@@ -35,6 +53,7 @@ jobs:
           source: ./
           destination: ./_site
       - name: Upload artifact
+        if: steps.enabled.outputs.pages == 'true'
         uses: actions/upload-pages-artifact@v3
 
   # Deployment job
@@ -44,6 +63,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    if: needs.build.outputs.pages == 'true'
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
