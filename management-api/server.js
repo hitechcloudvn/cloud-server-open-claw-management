@@ -100,17 +100,15 @@ const MAX_AUTH_FAILURES = 10;
 const BLOCK_DURATION = 15 * 60 * 1000;
 const authAttempts = {};
 
-// IP Whitelist — only these IPs can access the Management API
+// IP allowlist for the Management API. Set OPENCLAW_MGMT_ALLOWED_IPS to a
+// comma-separated list; addresses are never stored in the repository.
 const ALLOWED_IPS = [
-  '103.130.216.5',
-  '103.130.216.57',
-  '103.130.216.58',
-  '103.241.42.12',
-  '103.241.42.10',
-  '103.130.217.10',
-  'REDACTED-IP',
-  '127.0.0.1',       // localhost
-  '::1',             // localhost IPv6
+  '127.0.0.1',
+  '::1',
+  ...(process.env.OPENCLAW_MGMT_ALLOWED_IPS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
 ];
 
 // =============================================================================
